@@ -1,109 +1,61 @@
-// ===================== 启动 & 主循环 =====================
+// ===================== 开卷 =====================
 'use strict';
 
-(function () {
-  loadGame();
-  const params = new URLSearchParams(location.search);
-  if (params.get('hour')) State.gameHour = parseFloat(params.get('hour'));
-  if (params.get('wx')) { State.weather = params.get('wx'); State.weatherTimer = 9999; }
-  if (params.get('loc')) State.location = params.get('loc');
+(async function () {
+  const q = new URLSearchParams(location.search);
+  if (q.has('demo')) Save.frozen = true; else Save.load();          // ?demo 不读不写存档
+  try { await Promise.race([Promise.all(['64px "YG Xing"', '24px "YG Kai"', '16px "YG Song"'].map(f => document.fonts.load(f, '一竿风月'))), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  await new Promise(r => setTimeout(r, 60));
 
-  Fishing.init(
-    document.getElementById('fishing-wrap'),
-    document.getElementById('gl-canvas'),
-    document.getElementById('hud-canvas')
-  );
-  Aquarium.init(document.getElementById('tank-canvas'));
-  UI.init();
+  if (q.get('season')) Save.season = q.get('season');
+  if (q.get('found')) FISH.filter(f => f.id !== 'kun' && (q.get('found') === 'all' || q.get('found').split(',').includes(f.id) || q.get('found').split(',').includes(f.sea))).forEach(f => Save.book[f.id] = { n: 1 + f.rank, best: f.w[1] * .7, first: Date.now() });
+  if (q.get('coins')) Save.coins = +q.get('coins');
 
-  // 调试用：?demo=1 填充演示鱼（不存档），?tab=xxx 直接切页
-  if (params.get('demo')) {
-    const ids = (params.get('demo').length > 2 ? params.get('demo').split(',') : ['koi', 'crucian', 'carp', 'goldfish', 'blackcarp', 'loach']);
-    ids.forEach(id => {
-      const sp = fishById(id);
-      State.tank.push({ uid: State.uidSeq++, spId: id, weight: +(sp.minW + (sp.maxW - sp.minW) * 0.6).toFixed(2), caughtAt: Date.now() });
-      State.collection[id] = { count: 1, bestW: sp.maxW };
-    });
-  }
-  if (params.get('tab')) UI.switchTab(params.get('tab'));
-  const freeze = !!params.get('freeze');
+  try { Stage.init(document.getElementById('gl')); }
+  catch (e) { document.querySelector('#intro p').textContent = '这幅画需要支持 WebGL2 的浏览器才能展开。'; console.error(e); return; }
+  Leaf.init(); Pond.init(); UI.init();
+  Stage.setSeason(Save.season); Stage.setColor(UI.colorOf(Save.season)); Stage.env.hour = q.get('hour') ? +q.get('hour') : Save.hour;
+  if (q.get('wx')) { Stage.rollWeather(q.get('wx')); Stage.env.wT = 1e9; Stage.snap(); }
+  if (Save.lastSeen) Pond.elapse((Date.now() - Save.lastSeen) / 1000);
+  Angling.populate();
 
-  // 截图/调试用姿态：?pose=waiting|bite|fight|landing|showcase&fish=id&yaw=0.2&dist=30
-  const pose = params.get('pose');
-  if (pose) {
-    const F = Fishing;
-    const sp = fishById(params.get('fish') || 'carp');
-    F.castDist = parseFloat(params.get('dist') || '26');
-    F.castYaw = parseFloat(params.get('yaw') || '0.1');
-    Scene3D.render(0.016, 0, F);
-    F.castTo.copy(Scene3D.castPoint(F.castYaw, F.castDist));
-    F.startWaiting(true);
-    F.catchInfo = { sp, weight: +(sp.minW + (sp.maxW - sp.minW) * 0.7).toFixed(2) };
-    F.suitor.catchInfo = F.catchInfo; F.suitor.visible = true;
-    F.suitor.len = fishLength(sp, F.catchInfo.weight);
-    if (pose === 'waiting') { F.biteAt = 999; F.waitT = 0; }
-    if (pose === 'bite') { F.waitT = 20; F.biteAt = 20.01; F.biteWindow = 999; }
-    if (pose === 'fight' || pose === 'landing' || pose === 'showcase') {
-      F.hookFish();
-      F.fish.mode = params.get('mode') || 'calm'; F.fish.modeT = 999;
-      if (pose === 'landing') { F.fish.stamina = 0; F.state = 'landing'; F.liftP = 0; F.landingT = 0; F.fish.x = 0; F.fish.z = Scene3D.dockEnd.z - 1.5; }
-      if (pose === 'showcase') { recordCatch(sp.id, F.fish.weight); F.landFish(); }
-    }
-  }
-
-  window.addEventListener('resize', () => {
-    Fishing.resize();
-    Aquarium.resize();
+  // ---------- 输入 ----------
+  const gl = document.getElementById('gl'), nrm = e => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2];
+  addEventListener('pointermove', e => { const [x, y] = nrm(e); Angling.pointer(x, y); if (Pond.open && e.target === gl) gl.style.cursor = Pond.hover(x, y) ? 'pointer' : 'crosshair'; });
+  gl.addEventListener('pointerdown', e => {
+    if (e.button) return; const [x, y] = nrm(e); Angling.pointer(x, y); Sound.init();
+    if (UI.panel) { UI.closePanel(); return; } if (UI.busy) return;
+    if (Pond.open) { Pond.click(x, y); return; }
+    Stage.cam && Angling.update(0); Angling.press();
   });
+  addEventListener('pointerup', () => Angling.release()); addEventListener('pointercancel', () => Angling.cancel()); addEventListener('blur', () => { if (Angling.state === 'charge') Angling.cancel(); else Angling.release(); });
+  addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => {
+    if (e.repeat || e.target.isContentEditable) return;
+    if (e.code === 'Space') { e.preventDefault(); if (!UI.busy && !Pond.open) Angling.press(); }
+    else if (e.code === 'Escape') UI.closePanel();
+    else if (!UI.busy || UI.panel) { const k = { KeyP: 'goPond', KeyB: 'book', KeyM: 'market', KeyT: 'travel' }[e.code]; if (k) UI[k](); const n = 'Digit1 Digit2 Digit3 Digit4'.split(' ').indexOf(e.code); if (n >= 0) UI.setBait(BAITS[n].id); }
+  });
+  addEventListener('keyup', e => { if (e.code === 'Space') Angling.release(); });
+  addEventListener('resize', () => { Stage.resize(); UI.resize(); Pond.resize(); });
+  addEventListener('beforeunload', () => { Save.hour = Stage.env.hour; Save.save(); });
 
-  let last = performance.now();
-  let saveT = 0;
-  let tankUiT = 0;
-
-  function step(dt, t) {
-    // 游戏内时间：4 分钟 = 一天
-    if (!freeze) {
-      State.gameHour += dt * (24 / 240);
-      if (State.gameHour >= 24) State.gameHour -= 24;
-    }
-
-    // 天气轮换
-    State.weatherTimer -= dt;
-    if (State.weatherTimer <= 0) {
-      State.weatherTimer = 70 + Math.random() * 80;
-      const keys = Object.keys(WEATHERS);
-      const next = keys[Math.floor(Math.random() * keys.length)];
-      if (next !== State.weather) {
-        State.weather = next;
-        UI.toast(`天气变了：${WEATHERS[next].icon} ${WEATHERS[next].name}`);
-      }
-    }
-    UI.refreshHeader();
-    Sound.ambient(dt, UI.tab === 'fishing', State.weather === 'rain', isNight(), State.location);
-
-    if (UI.tab === 'fishing') {
-      Fishing.update(dt);
-      Fishing.render(t, dt);
-    } else if (UI.tab === 'tank') {
-      Aquarium.update(dt);
-      Aquarium.render(t);
-      tankUiT += dt;
-      if (tankUiT > 1) { tankUiT = 0; UI.refreshTankInfo(); }
-    }
-
-    saveT += dt;
-    if (saveT > 10) { saveT = 0; saveGame(); }
+  // ---------- 循环 ----------
+  let last = performance.now(), slow = 0, saveT = 0;
+  function step(dt) {
+    Stage.env.hour = (Stage.env.hour + (q.has('freeze') ? 0 : dt * 24 / 540)) % 24;   // 九分钟一昼夜
+    if (!UI.panel) Angling.update(dt); Stage.update(dt); Leaf.update(dt); Pond.update(dt); UI.update(dt);
+    Sound.update(dt, Stage.env, Pond.open ? 'pond' : Angling.state === 'fight' ? 'fight' : 'river');
+    if ((saveT += dt) > 15) { saveT = 0; Save.hour = Stage.env.hour; Save.save(); }
   }
-
-  let simT = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    simT += dt;
-    step(dt, simT);
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frame); const raw = now - last; last = now; step(Math.min(.05, Math.max(0, raw / 1000))); Stage.render();
+    if (raw > 26 && raw < 70 && document.hasFocus()) slow++; else slow = Math.max(0, slow - 2);       // 机器吃力时降低画布精度
+    if (slow > 140 && Stage.quality > .5) { Stage.quality = Stage.quality > .8 ? .75 : .5; slow = 0; }
   }
-  // 调试：在页面不可见时手动推进模拟
-  if (params.get('debug')) window.__step = (sec, fps = 30) => { for (let i = 0; i < sec * fps; i++) { simT += 1 / fps; step(1 / fps, simT); } return 'ok'; };
-  requestAnimationFrame(frame);
+  if (q.has('debug')) window.__step = (sec, fps = 40) => { for (let i = 0; i < sec * fps; i++) step(1 / fps); Stage.render(); return Angling.state; };
+
+  const b = document.querySelector('#intro button'); b.disabled = false; b.textContent = '落　笔'; UI.intro(); window.__ready = performance.now();
+  if (q.has('skip')) { b.click(); }
+  requestAnimationFrame(t => { last = t; frame(t); });
 })();

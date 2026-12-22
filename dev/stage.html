@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><title>布景实验</title><body style="margin:0;overflow:hidden"><canvas id="c" style="display:block;width:100vw;height:100vh"></canvas>
+<script src="../js/three.min.js"></script><script src="../js/core.js"></script><script src="../js/data.js"></script><script src="../js/brush.js"></script><script src="../js/fish.js"></script><script src="../js/scenery.js"></script><script src="../js/water.js"></script><script src="../js/boat.js"></script><script src="../js/post.js"></script><script src="../js/stage.js"></script>
+<script>
+// ?s=spring|summer|autumn|winter  h=时刻  w=天气  c=设色 0~1
+const q=new URLSearchParams(location.search);let a0=performance.now();Stage.init(c);Stage.setSeason(q.get('s')||'spring');window.BUILD=performance.now()-a0;
+Stage.env.hour=+(q.get('h')||10);if(q.get('w')){Stage.env.weather=q.get('w');Stage.env.wT=1e9;Stage.snap()}Stage.setColor(+(q.get('c')||1));
+const end=new THREE.Vector3(3.5,.05,-7);Stage.boat.float.position.copy(end);Stage.boat.st.yaw=.45;Stage.boat.st.bend=.4;
+let last=performance.now(),n=0,s0=last;(function f(){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;Stage.update(dt);Stage.boat.drawLine(end,.12,0,now/1000,Stage.cam);if(Math.random()<.02)Stage.water.ripple(end.x,end.z,.5);Stage.render();n++;window.FPS=n/((now-s0)/1000);requestAnimationFrame(f)})();
+</script>

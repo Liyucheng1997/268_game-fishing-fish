@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset="utf-8"><title>鱼模实验</title><body style="margin:0;background:#f4eedf"><canvas id="c"></canvas>
+<script src="../js/three.min.js"></script><script src="../js/core.js"></script><script src="../js/data.js"></script><script src="../js/brush.js"></script><script src="../js/fish.js"></script>
+<script>
+const q=new URLSearchParams(location.search),R=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,premultipliedAlpha:true});
+const S=new THREE.Scene(),W=innerWidth,H=innerHeight;R.setSize(W,H);
+const only=q.get('id'),fromTop=q.get('top'),list=only?only.split(','):FISH.map(f=>f.id);
+const cols=only?Math.ceil(Math.sqrt(list.length)):4,rows=Math.ceil(list.length/cols),s=W/H;
+const hh=.62*rows/1,ww=hh*s;const cam=new THREE.OrthographicCamera(-ww/1,ww,hh/1,-hh,.1,50);cam.position.set(20,0,0);cam.lookAt(0,0,0);
+const F=list.map((id,i)=>{const m=Fish.make(id,{hue:+q.get('hue')||0,seed:+q.get('seed')||1});const x=(i%cols+.5)/cols*2-1,y=1-(Math.floor(i/cols)+.5)/rows*2;m.position.set(0,y*hh,-x*ww);m.scale.setScalar(Math.min(ww*2/cols*.78,1.12*hh*2/rows/1.0*1.0));m.rotation.set(0,-0.35,0);if(fromTop)m.rotation.set(0,0,-1.1);if(id==='xie')m.rotation.set(0,Math.PI/2,-1.1,'ZXY');S.add(m);if(q.get('wet')){m.u.wet=1;m.u.alpha=.6}return m});
+let t=0;(function f(){t+=.016;F.forEach(m=>{m.u.t=t*5;m.u.amp=.05;if(q.get('draw'))m.u.draw=(t*.3)%1.2});R.render(S,cam);requestAnimationFrame(f)})();
+</script>

@@ -1,127 +1,230 @@
-// ===================== 游戏静态数据 =====================
+// ===================== 四季、鱼谱、渔具 =====================
 'use strict';
 
-const RARITY = {
-  common: { name: '普通', color: '#9ca3af', income: 1 },
-  rare:   { name: '稀有', color: '#38bdf8', income: 4 },
-  epic:   { name: '史诗', color: '#c084fc', income: 12 },
-  legend: { name: '传说', color: '#fbbf24', income: 30 },
+// 颜色都是“颜料”：画在白纸上，1 = 留白
+const SEASONS = {
+  spring: {
+    id: 'spring', order: 0, seal: '春', name: '桃花溪', title: '春　桃花溪',
+    poem: ['青箬笠，绿蓑衣，', '斜风细雨不须归。'], from: '张志和《渔歌子》',
+    paper: '#f4eedf', sky: '#b9cfd0', water: '#a9c6bd', hills: ['#5f8f86', '#8a7a4e'], accent: '#e08a92',
+    mode: [0, 2, 4, 7, 9], root: 146.83, weather: { clear: 3, mist: 3, rain: 4 },
+  },
+  summer: {
+    id: 'summer', order: 1, seal: '夏', name: '莲塘', title: '夏　莲塘',
+    poem: ['江南可采莲，', '莲叶何田田。'], from: '汉乐府《江南》',
+    paper: '#f2eedd', sky: '#a8c4b8', water: '#8fb59c', hills: ['#4f8a76', '#7d8450'], accent: '#d8607a',
+    mode: [0, 2, 5, 7, 9], root: 146.83, weather: { clear: 5, mist: 1, rain: 3 },
+  },
+  autumn: {
+    id: 'autumn', order: 2, seal: '秋', name: '枫桥', title: '秋　枫桥',
+    poem: ['月落乌啼霜满天，', '江枫渔火对愁眠。'], from: '张继《枫桥夜泊》',
+    paper: '#f3e8d2', sky: '#d9c6a4', water: '#b3bfae', hills: ['#a5714a', '#7d6a4a'], accent: '#c4452c',
+    mode: [0, 3, 5, 7, 10], root: 130.81, weather: { clear: 4, mist: 4, rain: 1 },
+  },
+  winter: {
+    id: 'winter', order: 3, seal: '冬', name: '寒江', title: '冬　寒江',
+    poem: ['孤舟蓑笠翁，', '独钓寒江雪。'], from: '柳宗元《江雪》',
+    paper: '#eeefec', sky: '#b4bec6', water: '#a5b4bf', hills: ['#6d7f8d', '#8d949a'], accent: '#b8483a',
+    mode: [0, 2, 3, 7, 8], root: 123.47, weather: { clear: 2, mist: 2, snow: 6 },
+  },
 };
+const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter'];
+const WEATHER_NAME = { clear: '晴', mist: '雾', rain: '雨', snow: '雪' };
 
-// zones: [近岸, 中距, 远投] 权重; time: 'any'|'day'|'night'
-// strength 0~1 拉力, stamina 体力, dashRate 冲刺频率加成
-// style: normal 普通 | runner 爱冲刺 | jumper 会跃出水面 | diver 往深处钻
-// v: 3D 外观参数（shape 体型 / pattern 花纹 / tail 尾型 / dorsal 背鳍 / 各种附件）
-const FISH_DB = [
-  // ---- 池塘 ----
-  { id:'crucian',  name:'鲫鱼',   loc:'pond', rarity:'common', minW:0.1, maxW:0.8,  price:8,    strength:0.18, stamina:28,  dashRate:0.1, time:'any', style:'normal',
-    v:{ body:'#8c8a66', belly:'#ece6cf', fin:'#77704e', shape:'round', pattern:'none', iris:'#d9b54a' } },
-  { id:'carp',     name:'鲤鱼',   loc:'pond', rarity:'common', minW:0.8, maxW:5,    price:20,   strength:0.45, stamina:55,  dashRate:0.15, time:'any', style:'runner',
-    v:{ body:'#9a7a3a', belly:'#f2dfae', fin:'#a4552c', shape:'round', pattern:'none', whiskers:true, iris:'#e0b040' } },
-  { id:'grass',    name:'草鱼',   loc:'pond', rarity:'common', minW:1,   maxW:8,    price:25,   strength:0.5,  stamina:65,  dashRate:0.15, time:'day', style:'runner',
-    v:{ body:'#6c7456', belly:'#e8e4cf', fin:'#5b5a44', shape:'slim', pattern:'none', iris:'#c9a642' } },
-  { id:'loach',    name:'泥鳅',   loc:'pond', rarity:'common', minW:0.03,maxW:0.15, price:5,    strength:0.08, stamina:15,  dashRate:0.3, time:'any', style:'diver',
-    v:{ body:'#8a7550', belly:'#cdbb92', fin:'#6d5a3a', shape:'long', pattern:'spots', patternColor:'#3e3020', whiskers:true, tail:'round', dorsal:'small', iris:'#222' } },
-  { id:'goldfish', name:'金鱼',   loc:'pond', rarity:'rare',   minW:0.05,maxW:0.4,  price:60,   strength:0.12, stamina:20,  dashRate:0.2, time:'day', style:'normal',
-    v:{ body:'#ff6a1a', belly:'#ffc98a', fin:'#ff7d33', shape:'round', pattern:'none', fancyTail:true, tail:'fancy', iris:'#222' } },
-  { id:'koi',      name:'锦鲤',   loc:'pond', rarity:'rare',   minW:1,   maxW:6,    price:160,  strength:0.4,  stamina:50,  dashRate:0.2, time:'any', style:'runner',
-    v:{ body:'#f7f4ee', belly:'#ffffff', fin:'#f3e6e0', shape:'round', pattern:'koi', patternColor:'#e0301e', whiskers:true, iris:'#333' } },
-  { id:'blackcarp',name:'大青鱼', loc:'pond', rarity:'epic',   minW:5,   maxW:20,   price:420,  strength:0.72, stamina:105, dashRate:0.25, time:'any', style:'runner',
-    v:{ body:'#2f3a40', belly:'#8b979c', fin:'#1f262a', shape:'slim', pattern:'none', iris:'#b89a40' } },
-  { id:'dragoncarp',name:'龙鲤',  loc:'pond', rarity:'legend', minW:8,   maxW:25,   price:1600, strength:0.88, stamina:150, dashRate:0.35, time:'night', style:'jumper',
-    v:{ body:'#ffc93a', belly:'#fff4d0', fin:'#ff7a00', shape:'slim', pattern:'stripes', patternColor:'#e05a00', whiskers:true, glow:true, iris:'#c62828' } },
-  // ---- 河流 ----
-  { id:'bass',     name:'鲈鱼',   loc:'river', rarity:'common', minW:0.5, maxW:3.5, price:30,   strength:0.42, stamina:45,  dashRate:0.35, time:'any', style:'jumper',
-    v:{ body:'#6b8a3a', belly:'#e6ecc8', fin:'#5d6f35', shape:'round', pattern:'band', patternColor:'#2c3a18', dorsal:'spiny', iris:'#c45a1a' } },
-  { id:'trout',    name:'虹鳟',   loc:'river', rarity:'common', minW:0.4, maxW:2.5, price:35,   strength:0.35, stamina:42,  dashRate:0.45, time:'day', style:'jumper',
-    v:{ body:'#7b8a5e', belly:'#f1f1ea', fin:'#8b8466', shape:'slim', pattern:'spots', patternColor:'#2b2b22', band:'#e0718e', iris:'#d4b04a', iridescent:true } },
-  { id:'catfish',  name:'鲶鱼',   loc:'river', rarity:'rare',   minW:2,   maxW:12,  price:95,   strength:0.6,  stamina:85,  dashRate:0.1, time:'night', style:'diver',
-    v:{ body:'#4a5058', belly:'#b9bcb8', fin:'#3a3f45', shape:'long', pattern:'none', whiskers:true, tail:'round', dorsal:'small', iris:'#555' } },
-  { id:'mandarin', name:'鳜鱼',   loc:'river', rarity:'rare',   minW:0.5, maxW:4,   price:120,  strength:0.5,  stamina:55,  dashRate:0.3, time:'any', style:'normal',
-    v:{ body:'#b89a5a', belly:'#efe3c2', fin:'#8d6e3f', shape:'round', pattern:'spots', patternColor:'#3d2e14', dorsal:'spiny', iris:'#c8a030' } },
-  { id:'salamander',name:'娃娃鱼',loc:'river', rarity:'epic',   minW:3,   maxW:15,  price:520,  strength:0.55, stamina:95,  dashRate:0.1, time:'night', style:'diver',
-    v:{ body:'#5e4a3a', belly:'#a89480', fin:'#4e3c2e', shape:'long', pattern:'spots', patternColor:'#2e2218', tail:'round', dorsal:'fold', legs:true, iris:'#222' } },
-  { id:'sturgeon', name:'中华鲟', loc:'river', rarity:'legend', minW:10,  maxW:45,  price:2200, strength:0.95, stamina:170, dashRate:0.2, time:'any', style:'diver',
-    v:{ body:'#56666f', belly:'#c9d0d2', fin:'#46545c', shape:'slim', pattern:'scutes', patternColor:'#e6e6dc', bill:'snout', tail:'hetero', whiskers:true, iris:'#333' } },
-  // ---- 海洋 ----
-  { id:'sardine',  name:'沙丁鱼', loc:'sea', rarity:'common',  minW:0.05,maxW:0.3,  price:10,   strength:0.1,  stamina:15,  dashRate:0.4, time:'any', style:'normal',
-    v:{ body:'#3b6f9e', belly:'#eef4f8', fin:'#9fb4c4', shape:'slim', pattern:'dots', patternColor:'#1a2a3a', iridescent:true, silver:true, iris:'#ddd' } },
-  { id:'seabream', name:'真鲷',   loc:'sea', rarity:'common',  minW:0.5, maxW:3.5,  price:42,   strength:0.4,  stamina:48,  dashRate:0.3, time:'day', style:'runner',
-    v:{ body:'#e0707a', belly:'#fbe3e0', fin:'#e07a80', shape:'round', pattern:'dots', patternColor:'#5ec8f0', dorsal:'spiny', iris:'#e8b040' } },
-  { id:'flounder', name:'比目鱼', loc:'sea', rarity:'common',  minW:1,   maxW:5,    price:48,   strength:0.38, stamina:50,  dashRate:0.1, time:'any', style:'diver',
-    v:{ body:'#8d7560', belly:'#efe8dc', fin:'#7d6552', shape:'flat', pattern:'spots', patternColor:'#4e3a2a', tail:'round', iris:'#c8a040' } },
-  { id:'puffer',   name:'河豚',   loc:'sea', rarity:'rare',    minW:0.5, maxW:2.5,  price:140,  strength:0.25, stamina:35,  dashRate:0.2, time:'any', style:'normal',
-    v:{ body:'#d9b46a', belly:'#fff6e4', fin:'#e0a64a', shape:'puffer', pattern:'spots', patternColor:'#5b4630', tail:'round', dorsal:'small', spines:true, iris:'#2a8a5a' } },
-  { id:'lantern',  name:'灯笼鱼', loc:'sea', rarity:'rare',    minW:0.2, maxW:1,    price:110,  strength:0.2,  stamina:28,  dashRate:0.3, time:'night', style:'normal',
-    v:{ body:'#2a2350', belly:'#5b4c8e', fin:'#231c46', shape:'round', pattern:'photophores', patternColor:'#7ff6ff', glow:true, iris:'#9ff' } },
-  { id:'tuna',     name:'金枪鱼', loc:'sea', rarity:'epic',    minW:20,  maxW:80,   price:850,  strength:0.85, stamina:140, dashRate:0.5, time:'any', style:'runner',
-    v:{ body:'#16325e', belly:'#dfe8ee', fin:'#e8c030', shape:'slim', pattern:'none', tail:'lunate', silver:true, iris:'#333' } },
-  { id:'swordfish',name:'旗鱼',   loc:'sea', rarity:'epic',    minW:15,  maxW:60,   price:950,  strength:0.8,  stamina:120, dashRate:0.7, time:'day', style:'jumper',
-    v:{ body:'#15457a', belly:'#dcecf6', fin:'#1d3b6a', shape:'slim', pattern:'bars', patternColor:'#7ec8f0', bill:'sword', sail:true, dorsal:'sail', tail:'lunate', silver:true, iris:'#222' } },
-  { id:'shark',    name:'鲨鱼',   loc:'sea', rarity:'legend',  minW:50,  maxW:200,  price:3200, strength:1.0,  stamina:190, dashRate:0.4, time:'any', style:'runner',
-    v:{ body:'#6f7f8a', belly:'#eef0f0', fin:'#5d6c76', shape:'slim', pattern:'gills', sharkFin:true, dorsal:'shark', tail:'hetero', nose:'point', iris:'#111' } },
-  { id:'seadragon',name:'深海龙鱼',loc:'sea',rarity:'legend',  minW:10,  maxW:35,   price:2600, strength:0.9,  stamina:160, dashRate:0.45, time:'night', style:'jumper',
-    v:{ body:'#0f6a5e', belly:'#6fd0c0', fin:'#0a4a42', shape:'long', pattern:'scales', patternColor:'#9ff5e0', glow:true, whiskers:true, tail:'round', dorsal:'fold', iris:'#f0c040' } },
+const RANK = [
+  { name: '常见', seal: '常' }, { name: '少见', seal: '稀' }, { name: '珍奇', seal: '珍' }, { name: '灵物', seal: '灵' },
 ];
 
-const JUNK_DB = [
-  { id:'boot',  name:'破旧靴子', emoji:'🥾', price:1 },
-  { id:'can',   name:'易拉罐',   emoji:'🥫', price:1 },
-  { id:'weed',  name:'一团水草', emoji:'🌿', price:0 },
-  { id:'chest', name:'神秘宝箱', emoji:'📦', price:0, treasure:true }, // 开出金币
+// 体型 s：H 体高 W 体宽 ped 尾柄 m 最高处 a 吻钝 b 尾收 body 躯干占比
+//        eye [u, θ/π, r]  tail [型, 长, 展]  dor [起, 止, 高, 型]  anal [起, 止, 高]  pec 胸鳍长  sc 鳞列数
+// 画法 v：back 背色 side 体侧 fin 鳍色 pat 花纹
+const FISH = [
+  // ---------------- 春 ----------------
+  { id: 'tiao', name: '鲦鱼', alias: '白条', sea: 'spring', rank: 0, w: [0.03, 0.12], len: [0.42, 0.55], price: 6,
+    pull: 0.22, stam: 5, wild: 0.5, moves: 'run', time: 'any', bait: ['rice', 'worm'],
+    line: '鲦鱼出游从容，是鱼之乐也。', from: '《庄子·秋水》',
+    note: '春溪浅处最多，三五成群，影子细长。', hint: '溪水浅处，晴日成群。',
+    s: { H: .17, W: .085, ped: .26, m: .36, a: .7, b: 1.1, body: .8, eye: [.075, .3, .026], tail: ['fork', .2, .13], dor: [.5, .62, .08], anal: [.66, .84, .05], pec: .1, sc: 26 },
+    v: { back: '#4c6a72', side: '#c9d6d2', fin: '#8fa3a3', pat: ['line'] } },
+  { id: 'ji', name: '鲫鱼', alias: '', sea: 'spring', rank: 0, w: [0.1, 0.8], len: [0.5, 0.72], price: 9,
+    pull: 0.32, stam: 7, wild: 0.3, moves: 'calm', time: 'any', bait: ['rice', 'worm'],
+    line: '鲜鲫银丝脍，香芹碧涧羹。', from: '杜甫《陪郑广文游何将军山林》',
+    note: '性情温和，咬钩轻，提竿莫急。', hint: '随处可遇，饭粒即可。',
+    s: { H: .36, W: .15, ped: .2, m: .38, a: .7, b: 1.2, body: .76, eye: [.1, .29, .032], tail: ['fork', .22, .19], dor: [.28, .64, .12], anal: [.68, .82, .08], pec: .12, sc: 19 },
+    v: { back: '#5d5f45', side: '#cfc79f', fin: '#7d7556', pat: ['scale'] } },
+  { id: 'taohua', name: '桃花鱼', alias: '宽鳍鱲', sea: 'spring', rank: 1, w: [0.04, 0.15], len: [0.45, 0.6], price: 28,
+    pull: 0.34, stam: 7, wild: 0.7, moves: 'run', time: 'day', bait: ['worm', 'shrimp'],
+    line: '桃花尽日随流水，洞在清溪何处边。', from: '张旭《桃花溪》',
+    note: '桃花开时，雄鱼披一身青红婚衣。', hint: '白日里，追着落花走的小鱼。',
+    s: { H: .25, W: .11, ped: .24, m: .36, a: .66, b: 1.15, body: .77, eye: [.09, .29, .03], tail: ['fork', .22, .16], dor: [.42, .58, .11], anal: [.62, .84, .16], pec: .13, sc: 22 },
+    v: { back: '#3f7f86', side: '#b9dcd2', fin: '#e07f6f', pat: ['bars'], pc: '#e0777c', pc2: '#2f8d94' } },
+  { id: 'gui', name: '鳜鱼', alias: '桂花鱼', sea: 'spring', rank: 1, w: [0.5, 4], len: [0.75, 1.1], price: 46,
+    pull: 0.52, stam: 11, wild: 0.45, moves: 'dive', time: 'any', bait: ['shrimp'], wx: 'rain',
+    line: '西塞山前白鹭飞，桃花流水鳜鱼肥。', from: '张志和《渔歌子》',
+    note: '伏于石隙，独爱活虾。细雨天最肯开口。', hint: '斜风细雨，以青虾诱之。',
+    s: { H: .36, W: .16, ped: .24, m: .4, a: .78, b: 1.1, body: .8, eye: [.12, .24, .03], tail: ['round', .18, .13], dor: [.28, .78, .14, 'spiny'], anal: [.68, .82, .1], pec: .13, sc: 0 },
+    v: { back: '#7b6230', side: '#dcc68b', fin: '#8b7140', pat: ['blotch', 'maskline'], pc: '#3a2c16' } },
+  { id: 'hetun', name: '河豚', alias: '', sea: 'spring', rank: 2, w: [0.3, 1.8], len: [0.6, 0.85], price: 90,
+    pull: 0.45, stam: 12, wild: 0.6, moves: 'puff', time: 'day', bait: ['shrimp', 'osman'],
+    line: '蒌蒿满地芦芽短，正是河豚欲上时。', from: '苏轼《惠崇春江晚景》',
+    note: '一受惊便鼓成圆球。切莫下酒。', hint: '芦芽初短，晴昼偶来。',
+    s: { H: .42, W: .4, ped: .16, m: .4, a: .5, b: 1.0, body: .82, eye: [.15, .27, .045], tail: ['round', .17, .1], dor: [.68, .8, .1], anal: [.7, .8, .08], pec: .1, sc: 0 },
+    v: { back: '#5c6a4a', side: '#fdfaf0', fin: '#d8a441', pat: ['pufferspot'], pc: '#2b2f24' } },
+  { id: 'wenyao', name: '文鳐鱼', alias: '', sea: 'spring', rank: 3, w: [6, 18], len: [1.5, 1.9], price: 600,
+    pull: 0.72, stam: 22, wild: 0.8, moves: 'fly', time: 'night', bait: ['osman'],
+    line: '状如鲤鱼，鱼身而鸟翼，苍文而白首赤喙。', from: '《山海经·西山经》',
+    note: '常行西海，游于东海，以夜飞。见则天下大穰。', hint: '此卷五种俱得之后，夜半以桂花糟祭之。',
+    s: { H: .25, W: .15, ped: .22, m: .36, a: .72, b: 1.2, body: .74, eye: [.085, .28, .026], tail: ['fancy', .3, .2], dor: [.3, .62, .13], anal: [.66, .8, .1], pec: .56, wing: 1, sc: 22, beard: 1 },
+    v: { back: '#3b6a8c', side: '#dfe8ea', fin: '#5f8fb0', pat: ['scale', 'wavebar'], pc: '#2c5676', head: '#fbfaf4', lip: '#d8402c', glow: '#9fd8ff' } },
+  // ---------------- 夏 ----------------
+  { id: 'qiu', name: '泥鳅', alias: '', sea: 'summer', rank: 0, w: [0.02, 0.12], len: [0.42, 0.6], price: 7,
+    pull: 0.24, stam: 6, wild: 0.7, moves: 'dive', time: 'any', bait: ['rice', 'worm'],
+    line: '稻花香里说丰年，听取蛙声一片。', from: '辛弃疾《西江月》',
+    note: '钻泥的好手，出水也滑不留手。', hint: '塘底淤泥，影如短绳。',
+    s: { H: .115, W: .1, ped: .5, m: .2, a: .5, b: 1.0, body: .89, eye: [.055, .2, .013], tail: ['round', .11, .065], dor: [.5, .62, .06], anal: [.72, .82, .045], pec: .07, sc: 0, wave: 1.7, beard: 2 },
+    v: { back: '#5b4c2f', side: '#cdb98a', fin: '#8a7650', pat: ['dots'], pc: '#2c2314' } },
+  { id: 'dou', name: '斗鱼', alias: '叉尾斗鱼', sea: 'summer', rank: 0, w: [0.01, 0.04], len: [0.42, 0.52], price: 14,
+    pull: 0.26, stam: 6, wild: 0.8, moves: 'run', time: 'day', bait: ['worm', 'rice'],
+    line: '小荷才露尖尖角，早有蜻蜓立上头。', from: '杨万里《小池》',
+    note: '不盈一掌，衣裳却是满塘最华丽的。', hint: '荷叶阴里，白日可见。',
+    s: { H: .3, W: .12, ped: .4, m: .38, a: .72, b: .95, body: .68, eye: [.1, .28, .033], tail: ['lyre', .4, .2], dor: [.34, .94, .17, 'long'], anal: [.36, .96, .16, 'long'], pec: .13, sc: 18 },
+    v: { back: '#3c6f86', side: '#e2997c', fin: '#d8604a', pat: ['bars'], pc: '#2a7f97', pc2: '#cc4a34' } },
+  { id: 'nian', name: '鲇鱼', alias: '', sea: 'summer', rank: 1, w: [1, 8], len: [0.95, 1.4], price: 38,
+    pull: 0.55, stam: 13, wild: 0.25, moves: 'dive', time: 'night', bait: ['worm', 'shrimp'],
+    line: '君于仕宦，亦何异鲇鱼上竹竿耶。', from: '欧阳修《归田录》',
+    note: '昼伏夜出，力沉而懒，像拖着一块石头。', hint: '入夜，以荤饵沉底。',
+    s: { H: .17, W: .17, ped: .3, m: .16, a: .42, b: .9, body: .9, eye: [.07, .2, .011], tail: ['round', .1, .07], dor: [.27, .31, .07], anal: [.42, .97, .06, 'long'], pec: .1, sc: 0, wave: 1.4, beard: 3 },
+    v: { back: '#33363a', side: '#8f9290', fin: '#55585a', pat: ['mottle'], pc: '#1b1d20' } },
+  { id: 'li2', name: '乌鳢', alias: '黑鱼', sea: 'summer', rank: 1, w: [1, 6], len: [0.9, 1.3], price: 52,
+    pull: 0.62, stam: 13, wild: 0.65, moves: 'jump', time: 'any', bait: ['shrimp'],
+    line: '接天莲叶无穷碧，映日荷花别样红。', from: '杨万里《晓出净慈寺送林子方》',
+    note: '性猛护子。一头扎进荷梗，线就危险了。', hint: '荷叶深处，非虾不食。',
+    s: { H: .165, W: .15, ped: .46, m: .26, a: .6, b: .9, body: .85, eye: [.08, .2, .017], tail: ['round', .15, .09], dor: [.3, .95, .075, 'long'], anal: [.46, .95, .06, 'long'], pec: .11, sc: 24, wave: 1.25 },
+    v: { back: '#23272a', side: '#a9aa96', fin: '#3a3f40', pat: ['snake'], pc: '#14171a' } },
+  { id: 'koi', name: '锦鲤', alias: '', sea: 'summer', rank: 2, w: [1, 7], len: [0.9, 1.35], price: 130,
+    pull: 0.58, stam: 15, wild: 0.4, moves: 'run', time: 'day', bait: ['rice', 'osman'],
+    line: '鱼戏莲叶间。鱼戏莲叶东，鱼戏莲叶西。', from: '汉乐府《江南》',
+    note: '每一尾的花纹都不相同。宜养于砚池。', hint: '晴日莲叶间，一抹红白。',
+    s: { H: .29, W: .17, ped: .2, m: .36, a: .68, b: 1.2, body: .77, eye: [.085, .28, .024], tail: ['fork', .23, .18], dor: [.3, .62, .12], anal: [.68, .8, .09], pec: .15, sc: 21, beard: 1 },
+    v: { back: '#efe7da', side: '#fffdf6', fin: '#f0d8ca', pat: ['koi', 'scale2'], pc: '#d63a22' } },
+  { id: 'chili', name: '琴高赤鲤', alias: '', sea: 'summer', rank: 3, w: [9, 26], len: [1.7, 2.1], price: 700,
+    pull: 0.8, stam: 25, wild: 0.6, moves: 'jump', time: 'day', bait: ['osman'], wx: 'rain',
+    line: '果乘赤鲤来，出坐祠中。', from: '《列仙传·琴高》',
+    note: '琴高善鼓琴，后入涿水，乘赤鲤而出。它听得懂弦声。', hint: '此卷五种俱得之后，雨打荷叶时，以桂花糟祭之。',
+    s: { H: .28, W: .17, ped: .22, m: .36, a: .72, b: 1.2, body: .73, eye: [.08, .28, .022], tail: ['fancy', .36, .22], dor: [.24, .68, .17], anal: [.66, .8, .13], pec: .22, sc: 20, beard: 4 },
+    v: { back: '#8c1a10', side: '#e8502e', fin: '#e4572c', pat: ['scale'], pc: '#7a1208', belly: '#fbd9a0', glow: '#ffb060' } },
+  // ---------------- 秋 ----------------
+  { id: 'lu', name: '鲈鱼', alias: '', sea: 'autumn', rank: 0, w: [0.5, 3.5], len: [0.75, 1.05], price: 22,
+    pull: 0.48, stam: 10, wild: 0.6, moves: 'jump', time: 'any', bait: ['worm', 'shrimp'],
+    line: '江上往来人，但爱鲈鱼美。', from: '范仲淹《江上渔者》',
+    note: '秋风一起，张翰便辞官回乡吃它去了。', hint: '西风起时，江中多有。',
+    s: { H: .26, W: .13, ped: .25, m: .36, a: .84, b: 1.1, body: .79, eye: [.095, .26, .027], tail: ['fork', .19, .14], dor: [.3, .72, .13, 'spiny'], anal: [.68, .8, .09], pec: .12, sc: 26 },
+    v: { back: '#5c6660', side: '#dfe0d2', fin: '#8b8a78', pat: ['blackdots', 'line'], pc: '#22282a' } },
+  { id: 'bian', name: '槎头鳊', alias: '鳊鱼', sea: 'autumn', rank: 0, w: [0.5, 2.5], len: [0.65, 0.9], price: 20,
+    pull: 0.4, stam: 9, wild: 0.25, moves: 'calm', time: 'any', bait: ['rice', 'worm'],
+    line: '试垂竹竿钓，果得槎头鳊。', from: '孟浩然《岘潭作》',
+    note: '身宽如扇，侧过来借水的力气跟你僵持。', hint: '缓流之中，身影如扇。',
+    s: { H: .47, W: .12, ped: .16, m: .4, a: .95, b: 1.25, body: .78, eye: [.085, .3, .024], tail: ['fork', .2, .19], dor: [.42, .54, .15], anal: [.56, .9, .11], pec: .13, sc: 26 },
+    v: { back: '#4d5550', side: '#c3c5b6', fin: '#6d706a', pat: ['scale', 'line'] } },
+  { id: 'bai', name: '白鱼', alias: '翘嘴', sea: 'autumn', rank: 1, w: [0.8, 6], len: [1.0, 1.4], price: 48,
+    pull: 0.56, stam: 11, wild: 0.85, moves: 'jump', time: 'day', bait: ['shrimp'],
+    line: '白鱼如切玉，朱橘不论钱。', from: '杜甫《峡隘》',
+    note: '嘴角上翘，冲得极快，像一道银线。', hint: '白昼水面，追虾如电。',
+    s: { H: .2, W: .09, ped: .22, m: .42, a: 1.0, b: 1.2, body: .81, eye: [.075, .3, .026], tail: ['fork', .2, .16], dor: [.48, .58, .11], anal: [.62, .86, .08], pec: .13, sc: 30, jaw: 1 },
+    v: { back: '#56707c', side: '#e9efee', fin: '#9aa8aa', pat: ['line'] } },
+  { id: 'li', name: '鲤鱼', alias: '', sea: 'autumn', rank: 1, w: [1, 9], len: [0.9, 1.35], price: 44,
+    pull: 0.62, stam: 15, wild: 0.45, moves: 'run', time: 'any', bait: ['rice', 'osman'],
+    line: '客从远方来，遗我双鲤鱼。', from: '汉乐府《饮马长城窟行》',
+    note: '古人以鲤传书。力大而韧，最耐溜。', hint: '有人说它腹中藏着书信。',
+    s: { H: .3, W: .165, ped: .21, m: .36, a: .7, b: 1.2, body: .77, eye: [.085, .28, .024], tail: ['fork', .22, .18], dor: [.28, .66, .12], anal: [.68, .8, .09], pec: .13, sc: 19, beard: 1 },
+    v: { back: '#6b4a22', side: '#dfb264', fin: '#b5613a', pat: ['scale'], pc: '#4a3014' } },
+  { id: 'xie', name: '河蟹', alias: '', sea: 'autumn', rank: 2, w: [0.1, 0.35], len: [0.6, 0.8], price: 95,
+    pull: 0.4, stam: 13, wild: 0.2, moves: 'crab', time: 'night', bait: ['shrimp', 'worm'],
+    line: '蟹螯即金液，糟丘是蓬莱。', from: '李白《月下独酌》',
+    note: '它没有咬钩，是夹住了不肯松手。', hint: '月夜，横行水底。',
+    crab: true, s: {}, v: { back: '#4a5a4c', side: '#b9b48e', fin: '#7d7a55', pat: [] } },
+  { id: 'zhan', name: '鳣', alias: '鲟', sea: 'autumn', rank: 3, w: [40, 160], len: [2.4, 3.0], price: 800,
+    pull: 0.9, stam: 30, wild: 0.3, moves: 'dive', time: 'night', bait: ['osman'],
+    line: '施罛濊濊，鳣鲔发发。', from: '《诗经·卫风·硕人》',
+    note: '与恐龙同岁的鱼，逆江千里还乡。请务必放它回去。', hint: '此卷五种俱得之后，夜泊枫桥，以桂花糟祭之。',
+    s: { H: .17, W: .14, ped: .22, m: .3, a: .8, b: 1.0, body: .8, eye: [.1, .24, .009], tail: ['hetero', .24, .16], dor: [.76, .88, .1], anal: [.82, .9, .07], pec: .16, sc: 0, snout: 1, scute: 1, beard: 5 },
+    v: { back: '#3f4a52', side: '#b9bfbc', fin: '#5a646a', pat: ['mottle'], pc: '#2a3238', glow: '#ffd890' } },
+  // ---------------- 冬 ----------------
+  { id: 'yin', name: '银鱼', alias: '白小', sea: 'winter', rank: 0, w: [0.005, 0.02], len: [0.4, 0.5], price: 10,
+    pull: 0.2, stam: 5, wild: 0.5, moves: 'run', time: 'any', bait: ['rice', 'worm'],
+    line: '白小群分命，天然二寸鱼。', from: '杜甫《白小》',
+    note: '通体透明，雪落水中，便分不清了。', hint: '冰水之间，几近无影。',
+    s: { H: .1, W: .07, ped: .3, m: .4, a: .8, b: 1.0, body: .85, eye: [.07, .28, .017], tail: ['fork', .14, .09], dor: [.64, .74, .07], anal: [.68, .8, .06], pec: .07, sc: 0 },
+    v: { back: '#b8c4ca', side: '#f7f9f8', fin: '#c4ced2', pat: ['ghost'] } },
+  { id: 'xue', name: '江鳕', alias: '山鲇鱼', sea: 'winter', rank: 0, w: [0.5, 4], len: [0.85, 1.15], price: 30,
+    pull: 0.48, stam: 11, wild: 0.2, moves: 'dive', time: 'night', bait: ['worm', 'shrimp'],
+    line: '柴门闻犬吠，风雪夜归人。', from: '刘长卿《逢雪宿芙蓉山主人》',
+    note: '越冷越精神，只在最冷的夜里走动。', hint: '寒夜愈深，它愈清醒。',
+    s: { H: .17, W: .15, ped: .3, m: .22, a: .56, b: .92, body: .9, eye: [.07, .2, .015], tail: ['round', .1, .07], dor: [.48, .96, .065, 'long'], anal: [.54, .95, .055, 'long'], pec: .1, sc: 0, wave: 1.35, beard: 6 },
+    v: { back: '#4a4a3c', side: '#c2bb9b', fin: '#6c6853', pat: ['mottle', 'dots'], pc: '#26261d' } },
+  { id: 'gou', name: '狗鱼', alias: '', sea: 'winter', rank: 1, w: [1, 9], len: [1.1, 1.6], price: 60,
+    pull: 0.64, stam: 12, wild: 0.9, moves: 'run', time: 'day', bait: ['shrimp'],
+    line: '千山鸟飞绝，万径人踪灭。', from: '柳宗元《江雪》',
+    note: '悬停如箭在弦，一击即中，随后全力狂奔。', hint: '白日，静止如枯枝者。',
+    s: { H: .16, W: .11, ped: .26, m: .5, a: .55, b: 1.3, body: .83, eye: [.13, .24, .017], tail: ['fork', .16, .13], dor: [.76, .88, .1], anal: [.78, .88, .08], pec: .1, sc: 0, snout: 2 },
+    v: { back: '#4e5b45', side: '#cfcfae', fin: '#93764c', pat: ['blotch2'], pc: '#2d3829' } },
+  { id: 'xilin', name: '细鳞鲑', alias: '', sea: 'winter', rank: 1, w: [0.5, 5], len: [0.9, 1.2], price: 66,
+    pull: 0.6, stam: 13, wild: 0.75, moves: 'jump', time: 'any', bait: ['worm', 'shrimp'], wx: 'snow',
+    line: '欲渡黄河冰塞川，将登太行雪满山。', from: '李白《行路难》',
+    note: '山涧冷水里的旧族，雪天反而浮上来。', hint: '大雪纷飞时，浮近水面。',
+    s: { H: .23, W: .12, ped: .28, m: .37, a: .72, b: 1.05, body: .81, eye: [.085, .27, .024], tail: ['fork', .17, .14], dor: [.42, .55, .11], anal: [.7, .8, .09], pec: .11, sc: 32, adi: 1 },
+    v: { back: '#5a5144', side: '#e0c9b4', fin: '#a9745c', pat: ['reddots', 'dots'], pc: '#2b2622', pc2: '#c44a34' } },
+  { id: 'zheluo', name: '哲罗鲑', alias: '', sea: 'winter', rank: 2, w: [8, 45], len: [1.7, 2.3], price: 220,
+    pull: 0.82, stam: 21, wild: 0.6, moves: 'run', time: 'any', bait: ['shrimp', 'osman'],
+    line: '闲来垂钓碧溪上，忽复乘舟梦日边。', from: '李白《行路难》',
+    note: '寒江之王。没有好竿好线，只能目送。', hint: '巨影缓缓，需趁手的竿线。',
+    s: { H: .2, W: .13, ped: .28, m: .36, a: .66, b: 1.05, body: .82, eye: [.08, .25, .016], tail: ['fork', .16, .14], dor: [.42, .54, .1], anal: [.7, .8, .09], pec: .11, sc: 36, adi: 1 },
+    v: { back: '#5d3f34', side: '#cf9a80', fin: '#b0583f', pat: ['crossdots'], pc: '#2a1a16' } },
+  { id: 'kun', name: '鲲', alias: '', sea: 'winter', rank: 3, w: [99999, 99999], len: [34, 34], price: 0,
+    pull: 1, stam: 60, wild: 0.2, moves: 'kun', time: 'night', bait: ['osman'],
+    line: '北冥有鱼，其名为鲲。鲲之大，不知其几千里也。', from: '《庄子·逍遥游》',
+    note: '化而为鸟，其名为鹏。你没有钓到它，是它来看过你。', hint: '集齐寒江诸鱼之后，于深夜，静候。',
+    s: { H: .23, W: .27, ped: .16, m: .3, a: .52, b: 1.15, body: .82, eye: [.17, .3, .008], tail: ['whale', .16, .24], dor: [.6, .7, .05], anal: null, pec: .46, wing: 2, sc: 0 },
+    v: { back: '#12171f', side: '#46525e', fin: '#1b222c', pat: ['stars', 'grooves'], pc: '#e8f2ff', glow: '#a8d4ff' } },
 ];
+const fishById = id => FISH.find(f => f.id === id);
+const fishOf = sea => FISH.filter(f => f.sea === sea);
 
-const LOCATIONS = {
-  pond:  { name:'宁静池塘', cost:0,    desc:'新手的起点，鲫鱼鲤鱼的家园' },
-  river: { name:'激流河谷', cost:1500, desc:'水流湍急，鱼儿更有劲儿' },
-  sea:   { name:'碧海深滩', cost:8000, desc:'深海大物出没，小心断线！' },
-};
-
-// reel 收线速度(m/s), safe 断线张力阈值, color 竿身颜色
 const RODS = [
-  { id:'bamboo', name:'竹竿',     cost:0,     reel:3.2, safe:82, desc:'爷爷传下来的竹竿', color:'#b8925a', wrap:'#6b3d1e', bamboo:true },
-  { id:'glass',  name:'玻璃钢竿', cost:800,   reel:4.0, safe:86, desc:'收线更快，更结实', color:'#e8e2d0', wrap:'#2e7d32' },
-  { id:'carbon', name:'碳素竿',   cost:3200,  reel:5.0, safe:90, desc:'轻量高强度，钓大鱼利器', color:'#1c1d22', wrap:'#c62828' },
-  { id:'master', name:'大师之竿', cost:12000, reel:6.2, safe:94, desc:'传说钓手的最终选择', color:'#14213d', wrap:'#e0b040' },
+  { name: '青竹竿', cost: 0, range: 12.5, power: 1.0, desc: '新斫的竹子，还带着青气。' },
+  { name: '湘妃竹', cost: 260, range: 15.5, power: 1.2, desc: '竹上有泪痕，抛得更远，收得更稳。' },
+  { name: '紫竹竿', cost: 900, range: 18.5, power: 1.42, desc: '坚而不脆，寻常大鱼不在话下。' },
+  { name: '钓鳌竿', cost: 2600, range: 22, power: 1.7, desc: '李白自称“海上钓鳌客”，用的大约是这种。' },
 ];
-
 const LINES = [
-  { id:'nylon',  name:'尼龙线',  cost:0,    hp:1.0, desc:'普通的尼龙钓线', color:'#e8eef2' },
-  { id:'strong', name:'强力线',  cost:600,  hp:1.8, desc:'更耐拉扯，不易断', color:'#d8f0c8' },
-  { id:'braid',  name:'编织线',  cost:2400, hp:3.0, desc:'高强度编织，钓大鱼稳', color:'#ffd060' },
-  { id:'steel',  name:'钢丝线',  cost:9000, hp:5.0, desc:'几乎拉不断的钢丝', color:'#c8d0d8' },
+  { name: '麻线', cost: 0, hold: 1.0, desc: '结实，但经不起大鱼一冲。' },
+  { name: '蚕丝线', cost: 220, hold: 1.2, desc: '细而韧，音色清亮。' },
+  { name: '七弦线', cost: 800, hold: 1.42, desc: '拆了一张旧琴。收线时，余音更长。' },
+  { name: '天蚕丝', cost: 2400, hold: 1.7, desc: '据说鲲也扯不断，不过没人试过。' },
 ];
-
-// biteSpd 咬钩速度倍率, rareBoost 稀有度权重倍率(作用于稀有以上)
 const BAITS = [
-  { id:'bread',  name:'面包糠', cost:0,  pack:0,  biteSpd:1.0, rareBoost:1.0, desc:'免费无限，聊胜于无' },
-  { id:'worm',   name:'蚯蚓',   cost:40, pack:10, biteSpd:1.35, rareBoost:1.3, desc:'经典鱼饵，咬钩更快' },
-  { id:'redworm',name:'红虫',   cost:100,pack:10, biteSpd:1.55, rareBoost:1.7, desc:'鱼儿的最爱' },
-  { id:'shrimp', name:'虾肉',   cost:240,pack:10, biteSpd:1.45, rareBoost:2.3, desc:'大鱼闻着就来' },
-  { id:'lumina', name:'发光饵', cost:600,pack:10, biteSpd:1.25, rareBoost:3.2, desc:'夜光诱惑，稀有鱼克星' },
+  { id: 'rice', name: '饭粒', cost: 0, pack: 0, desc: '取之不尽，小鱼最爱。' },
+  { id: 'worm', name: '蚯蚓', cost: 12, pack: 6, desc: '雨后翻土即得，百鱼皆宜。' },
+  { id: 'shrimp', name: '青虾', cost: 36, pack: 6, desc: '猎食的鱼无法拒绝。' },
+  { id: 'osman', name: '桂花糟', cost: 90, pack: 5, desc: '酒香十里，灵物闻之而来。' },
+];
+const baitById = id => BAITS.find(b => b.id === id);
+
+const DECOR = [
+  { id: 'lotus', name: '一池荷叶', cost: 60, desc: '给鱼遮阴，也给你遮阴。' },
+  { id: 'stone', name: '太湖石', cost: 120, desc: '瘦、皱、漏、透。' },
+  { id: 'bloom', name: '并蒂莲', cost: 180, desc: '开在荷叶之间。' },
+  { id: 'maple', name: '一枝红叶', cost: 260, desc: '斜斜地探进池面。' },
+  { id: 'lantern', name: '河灯', cost: 360, desc: '入夜自明，随水漂着。' },
+  { id: 'moon', name: '池中月', cost: 600, desc: '买下了水里的那一轮。' },
 ];
 
-const TANK_UPGRADES = [
-  { cap:6,  cost:0 },
-  { cap:10, cost:1200 },
-  { cap:16, cost:5000 },
-  { cap:24, cost:18000 },
+// 繁育时可能出现的异色
+const HUES = [
+  { id: 0, name: '' },
+  { id: 1, name: '墨', c: '#23262b' },
+  { id: 2, name: '朱', c: '#d63c22' },
+  { id: 3, name: '金', c: '#e0a22a' },
+  { id: 4, name: '青', c: '#2f7f94' },
+  { id: 5, name: '雪', c: '#f8f8f4' },
 ];
-
-const WEATHERS = {
-  sunny:  { name:'晴朗', icon:'☀️', bite:1.0,  rare:1.0 },
-  cloudy: { name:'多云', icon:'⛅', bite:1.15, rare:1.1 },
-  rain:   { name:'下雨', icon:'🌧️', bite:1.45, rare:1.35 },
-};
-
-function fishById(id){ return FISH_DB.find(f => f.id === id); }
-function rodById(id){ return RODS.find(r => r.id === id); }
-function lineById(id){ return LINES.find(l => l.id === id); }
-function baitById(id){ return BAITS.find(b => b.id === id); }
-
-// 由重量估算鱼体长(米)：W(g) ≈ 0.012·L(cm)³，按体型修正
-function fishLength(sp, weight) {
-  const base = Math.cbrt(Math.max(0.01, weight) * 1000 / 0.012) / 100;
-  const k = { round: 0.92, slim: 1.08, long: 1.35, flat: 0.9, puffer: 0.8 }[sp.v.shape] || 1;
-  return Math.max(0.12, base * k);
-}

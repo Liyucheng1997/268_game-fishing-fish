@@ -2,92 +2,58 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>悠然垂钓 · 钓鱼养鱼小游戏</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>一竿风月</title>
+  <meta name="description" content="一幅可以走进去钓鱼的水墨画">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' rx='3' fill='%23b32f1c'/><path d='M8 22Q15 8 24 9M24 9v11' stroke='%23f6ecd8' stroke-width='2.4' fill='none' stroke-linecap='round'/></svg>">
+  <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <div id="app">
-    <!-- 顶栏 -->
-    <header id="topbar">
-      <div class="brand">🎣 悠然垂钓</div>
-      <select id="loc-select" title="选择钓点"></select>
-      <div class="spacer"></div>
-      <div class="env" id="env-display">☀️ 08:00</div>
-      <div class="coins">💰 <span id="coin-display">0</span></div>
-      <button id="btn-sound" class="icon-btn" title="音效开关">🔊</button>
-    </header>
+<body class="intro">
+  <canvas id="gl"></canvas>
+  <canvas id="ink"></canvas>
 
-    <!-- 页签 -->
-    <nav id="tabs">
-      <button class="tab-btn active" data-tab="fishing">🎣 钓鱼</button>
-      <button class="tab-btn" data-tab="tank">🐠 鱼缸</button>
-      <button class="tab-btn" data-tab="shop">🛒 商店</button>
-      <button class="tab-btn" data-tab="book">📖 图鉴</button>
-    </nav>
+  <header id="head"><span class="seal"></span><h1></h1><p></p><div id="clock"></div></header>
 
-    <!-- 钓鱼页 -->
-    <main id="page-fishing" class="tab-page active">
-      <div class="canvas-wrap" id="fishing-wrap">
-        <canvas id="gl-canvas"></canvas>
-        <canvas id="hud-canvas"></canvas>
-      </div>
-      <div id="fishing-bottom">
-        <div id="bait-bar"></div>
-        <div id="gear-display"></div>
-      </div>
-    </main>
+  <nav id="nav" aria-label="去处">
+    <button data-go="pond"><span>砚池</span></button>
+    <button data-go="book"><span>鱼谱</span></button>
+    <button data-go="market"><span>渔市</span></button>
+    <button data-go="travel"><span>行舟</span></button>
+    <button data-go="paint"><span>题画</span></button>
+    <button data-go="sound"><span>弦音</span></button>
+  </nav>
+  <div id="bait"></div>
+  <div id="purse">囊中 <b id="coin"></b> 文</div>
 
-    <!-- 鱼缸页 -->
-    <main id="page-tank" class="tab-page">
-      <div class="tank-toolbar">
-        <span>容量 <b id="tank-cap">0/6</b></span>
-        <span>产出 <b id="tank-rate">—</b></span>
-        <button class="btn small primary" id="btn-collect-income">💰 收取 0</button>
-        <span class="dim-hint">点击鱼可查看 / 卖出</span>
-      </div>
-      <div class="canvas-wrap">
-        <canvas id="tank-canvas"></canvas>
-      </div>
-    </main>
+  <div id="tip" role="status"></div>
+  <div id="say" role="status"></div>
+  <div id="verse"></div>
+  <aside id="card"></aside>
+  <div id="leaf"></div>
+  <div id="panel"></div>
+  <div id="flash"></div>
 
-    <!-- 商店页 -->
-    <main id="page-shop" class="tab-page scrollable">
-      <div id="shop-list"></div>
-    </main>
-
-    <!-- 图鉴页 -->
-    <main id="page-book" class="tab-page scrollable">
-      <div class="book-header">收集进度 <b id="book-progress">0/0</b></div>
-      <div id="book-grid"></div>
-      <div id="book-stats"></div>
-    </main>
+  <div id="intro">
+    <h1><i>一</i><i>竿</i><i>风</i><i>月</i></h1>
+    <p>一竿风月，一蓑烟雨，<br>家在钓台西住。</p>
+    <button disabled>研　墨</button>
   </div>
-
-  <!-- 捕获结算弹窗 -->
-  <div id="catch-modal" class="modal-mask hidden">
-    <div class="modal" id="catch-content"></div>
-  </div>
-
-  <!-- 鱼信息弹窗 -->
-  <div id="info-modal" class="modal-mask hidden">
-    <div class="modal" id="info-content"></div>
-  </div>
-
-  <div id="toast-box"></div>
 
   <script src="js/three.min.js"></script>
-  <script src="js/util3d.js"></script>
+  <script src="js/core.js"></script>
   <script src="js/data.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/fishmodel.js"></script>
-  <script src="js/sky.js"></script>
+  <script src="js/brush.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/fish.js"></script>
+  <script src="js/scenery.js"></script>
   <script src="js/water.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/scene3d.js"></script>
-  <script src="js/fishing.js"></script>
-  <script src="js/aquarium.js"></script>
+  <script src="js/boat.js"></script>
+  <script src="js/post.js"></script>
+  <script src="js/stage.js"></script>
+  <script src="js/leaf.js"></script>
+  <script src="js/pond.js"></script>
+  <script src="js/angling.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
 </body>
